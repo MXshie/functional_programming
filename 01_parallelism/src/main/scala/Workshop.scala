@@ -19,14 +19,26 @@ object Workshop:
   // - Якщо amount > 50.0 -> MediumRisk
   // - Інакше -> LowRisk
   def categorize(amount: Double): RiskLevel =
-    // ТУТ ВАШ КОД (використайте чистий if-else вираз)
-    LowRisk // Заглушка, щоб код компілювався
+    if (amount > 80.0) {
+      HighRisk
+    } else if (amount > 50.0) {
+      MediumRisk
+    } else {
+      LowRisk
+    }
 
   // 3. Реалізуйте чисту функцію для отримання коефіцієнта (як вираз):
   // HighRisk -> 1.5, MediumRisk -> 1.2, LowRisk -> 1.0
-  def getMultiplier(level: RiskLevel): Double =
+  def getMultiplier(level: RiskLevel): Double = {
     // ТУТ ВАШ КОД (використайте if-else або простий match)
-    1.0 // Заглушка
+    if (level == HighRisk) {
+      1.5
+    } else if (level == MediumRisk) {
+      1.2
+    } else  {
+      1.0
+    }
+  } // Заглушка
 
   @main def runWorkshop(): Unit =
     println("=== Практика 00: Вмикаємо мозок ===")
@@ -39,8 +51,7 @@ object Workshop:
     // =========================================================================
     // Студенте! Розкоментуй блок коду нижче і запусти програму (sbt "runMain Workshop") 3 рази підряд.
     // Чому результат кожного разу різний, хоча вхідні дані однакові?
-    
-  /*
+
 
     var totalRisk = 0.0 // Зовнішній мутабельний стан (var)
 
@@ -53,17 +64,17 @@ object Workshop:
     }
 
     println(s"Сумарний ризик (через var): $totalRisk")
-  */
+
 
     // 4. Побудуйте чистий конвеєр обчислень. 
     // Відфільтруйте транзакції (наприклад, залишіть лише > 50.0), 
     // розрахуйте для них фінальний ризик (transactionId * multiplier) і знайдіть суму.
-    
-    /* 
-    val finalRiskSum = data
-      .filter(???)
-      .map(???)
-      .sum
-    */
 
-  def main(args: Array[String]): Unit = runWorkshop()
+
+  // 4. Чистий конвеєр обчислень
+     val finalRiskSum = data.filter(_ > 50.0).map(amount => amount * getMultiplier(categorize(amount))).sum
+
+     println(s"Фінальна сума ризиків: $finalRiskSum")
+
+
+     def main(args: Array[String]): Unit = runWorkshop()
