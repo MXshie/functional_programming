@@ -1,5 +1,4 @@
 package runner
-
 import runner.bots.CyberBot
 import java.util.concurrent.Executors
 import scala.collection.mutable.ListBuffer
