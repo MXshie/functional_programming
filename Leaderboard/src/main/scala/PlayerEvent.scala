@@ -1,7 +1,7 @@
 package fp
 
 enum PlayerEvent:
-  case Victory(opponentMMR: Int)
-  case Defeat //поражения
-  case RageQuit //штрафы
-  case SeasonalCalibration(coefficient: Double)
+  case Win(delta: WinDelta)
+  case Loss(delta: LossDelta)
+  case RageQuit(penalty: RagePenalty)
+  case SeasonReset(factor: ResetFactor)

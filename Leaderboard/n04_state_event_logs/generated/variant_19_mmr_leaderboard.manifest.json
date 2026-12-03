@@ -1,0 +1,17 @@
+{
+  "variantId": 19,
+  "slug": "mmr_leaderboard",
+  "rows": 500000,
+  "seed": 19000099,
+  "errorRate": 0.05,
+  "rowOutcomes": {
+    "valid": 474882,
+    "column_count": 1982,
+    "type_percent_out_of_range": 2840,
+    "type_int_malformed": 8190,
+    "type_positive_int_violation": 7891,
+    "unknown_event": 2963,
+    "empty_event": 1252
+  },
+  "csv": "generated/variant_19_mmr_leaderboard.csv"
+}

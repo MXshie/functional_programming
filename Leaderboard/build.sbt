@@ -1,6 +1,7 @@
 scalaVersion := "3.9.0"
 
-lazy val root = rootProject
+lazy val root = project
+  .in(file("."))
   .settings(
     name := "Leaderboard",
     libraryDependencies ++= Seq(

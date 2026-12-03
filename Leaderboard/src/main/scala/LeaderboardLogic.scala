@@ -2,93 +2,66 @@ package fp
 
 object LeaderboardLogic:
 
-  // Добавление в таблицу
-  def addPlayer(leaderboard: Leaderboard, player: Player):
-  Leaderboard = leaderboard.copy(players = player :: leaderboard.players)
+  private val mmrFloor = 0
+
+  def applyEvent(
+                  state: LeaderboardState,
+                  event: PlayerEvent
+                ): LeaderboardState =
+
+    event match
+
+      case PlayerEvent.Win(delta) =>
+        val newStreak = state.currentWinStreak + 1
+
+        state.copy(
+          mmr = math.max(mmrFloor, state.mmr + delta.value),
+          wins = state.wins + 1,
+          currentWinStreak = newStreak,
+          longestWinStreak =
+            math.max(state.longestWinStreak, newStreak)
+        )
+
+      case PlayerEvent.Loss(delta) =>
+        state.copy(
+          mmr = math.max(mmrFloor, state.mmr - delta.value),
+          defeats = state.defeats + 1,
+          currentWinStreak = 0
+        )
+
+      case PlayerEvent.RageQuit(penalty) =>
+        state.copy(
+          mmr = math.max(mmrFloor, state.mmr - penalty.value),
+          rageQuits = state.rageQuits + 1,
+          currentWinStreak = 0
+        )
+
+      case PlayerEvent.SeasonReset(factor) =>
+        state.copy(
+          mmr = math.max(
+            mmrFloor,
+            (BigDecimal(state.mmr) * factor.value / 100)
+              .setScale(0, BigDecimal.RoundingMode.HALF_UP)
+              .toInt
+          )
+        )
 
 
-  // Добавление нового события в историю игрока
-  def addEvent(player: Player, event: PlayerEvent): Player =
-    player.copy(events = player.events :+ event)
+  def calculateState(
+                      events: List[PlayerEvent]
+                    ): LeaderboardState =
+
+    events.foldLeft(LeaderboardState.initial)(applyEvent)
 
 
-  // Расчёт изменения MMR за победу
-  private def victoryBonus(currentMMR: Int, opponentMMR: Int): Int =
-    math.max(5, 25 + (opponentMMR - currentMMR) / 100)
+  def winrate(state: LeaderboardState): Double =
+
+    val playedMatches =
+      state.wins + state.defeats + state.rageQuits
+
+    if playedMatches == 0 then 0.0
+    else state.wins.toDouble / playedMatches * 100.0
 
 
-  // Применение одного события к рейтингу
-  private def applyEvent(currentMMR: Int, event: PlayerEvent): Int =
-
-    val updatedMMR = event match
-
-      case PlayerEvent.Victory(opponentMMR) =>
-        currentMMR + victoryBonus(currentMMR, opponentMMR)
-
-      case PlayerEvent.Defeat =>
-        currentMMR - 20
-
-      case PlayerEvent.RageQuit =>
-        currentMMR - 50
-
-      case PlayerEvent.SeasonalCalibration(coefficient) =>
-        math.round(currentMMR * coefficient).toInt
-
-    math.max(0, updatedMMR)
-
-
-  // Текущий рейтинг игрока
-  def currentMMR(player: Player): Int =
-    player.events.foldLeft(player.initialMMR)(applyEvent)
-
-
-  // Количество побед
-  def wins(player: Player): Int =
-    player.events.count {
-      case PlayerEvent.Victory(_) => true
-      case _ => false
-    }
-
-
-  // Количество сыгранных матчей
-  private def playedMatches(player: Player): Int =
-    player.events.count {
-      case PlayerEvent.Victory(_) => true
-      case PlayerEvent.Defeat => true
-      case PlayerEvent.RageQuit => true
-      case _ => false
-    }
-
-
-  // Процент побед
-  def winrate(player: Player): Double =
-    val matches = playedMatches(player)
-
-    if matches == 0 then 0.0
-    else wins(player).toDouble / matches * 100.0
-
-
-  // Самая длинная серия побед
-  def longestWinStreak(player: Player): Int =
-
-    player.events.foldLeft((0, 0)) {
-      case ((current, longest), PlayerEvent.Victory(_)) =>
-        val newCurrent = current + 1
-        (newCurrent, math.max(longest, newCurrent))
-
-      case ((current, longest), PlayerEvent.Defeat) =>
-        (0, longest)
-
-      case ((current, longest), PlayerEvent.RageQuit) =>
-        (0, longest)
-
-      case (state, PlayerEvent.SeasonalCalibration(_)) =>
-        state
-    }._2
-
-
-  // Рейтинг игроков по убыванию MMR
-  def ranking(leaderboard: Leaderboard): List[(String, Int)] =
-    leaderboard.players
-      .map(player => (player.nickname, currentMMR(player)))
-      .sortBy(-_._2)
+  def checkInvariant(state: LeaderboardState): Boolean =
+    state.mmr >= mmrFloor
