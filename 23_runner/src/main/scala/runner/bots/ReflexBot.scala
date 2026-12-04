@@ -2,45 +2,49 @@ package runner.bots
 
 import runner.*
 
-class ReflexBot(seed: Long = 202L) extends CyberBot:
+class ReflexBot(_seed: Long = 202L) extends CyberBot:
 
   override def name: String = "ReflexBot"
 
   override def decide(observation: Observation): Action =
-    val hero = observation.hero
-    val lane = hero.lane
-
-    if observation.upcoming.isEmpty then
-      Action.KeepRunning
-    else
-      val slice = observation.upcoming.head
-
-      val low = slice.hasObstacleAt(lane, Height.Low)
-      val mid = slice.hasObstacleAt(lane, Height.Mid)
-      val high = slice.hasObstacleAt(lane, Height.High)
-
-      if low && high then
-        changeLane(slice, lane)
-      else if low then
-        Action.Jump
-      else if mid then
-        Action.Duck
-      else
+    observation.upcoming.headOption match
+      case None =>
         Action.KeepRunning
 
-  private def changeLane(slice: TunnelSlice, lane: Lane): Action =
-    val leftLane = lane.left
-    val rightLane = lane.right
+      case Some(slice) =>
+        val lane = observation.hero.lane
 
-    if leftLane.isDefined && isSafeLane(slice, leftLane.get) then
-      Action.MoveLeft
-    else if rightLane.isDefined && isSafeLane(slice, rightLane.get) then
-      Action.MoveRight
-    else
-      Action.KeepRunning
+        val low = slice.hasObstacleAt(lane, Height.Low)
+        val mid = slice.hasObstacleAt(lane, Height.Mid)
+        val high = slice.hasObstacleAt(lane, Height.High)
 
-  private def isSafeLane(slice: TunnelSlice, lane: Lane): Boolean =
-    val low = slice.hasObstacleAt(lane, Height.Low)
-    val mid = slice.hasObstacleAt(lane, Height.Mid)
+        val preferred =
+          (low, mid, high) match
+            case (true, _, true) =>
+              List(Action.MoveLeft, Action.MoveRight)
 
-    !low && !mid
+            case (true, _, false) =>
+              List(
+                Action.Jump,
+                Action.MoveLeft,
+                Action.MoveRight
+              )
+
+            case (false, true, _) =>
+              List(
+                Action.Duck,
+                Action.Jump,
+                Action.MoveLeft,
+                Action.MoveRight
+              )
+
+            case (false, false, _) =>
+              List(
+                Action.KeepRunning,
+                Action.Duck,
+                Action.Jump,
+                Action.MoveLeft,
+                Action.MoveRight
+              )
+
+        BotRules.safeFallback(observation, preferred)
